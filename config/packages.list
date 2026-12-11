@@ -83,7 +83,7 @@ kdialog
 khelpcenter
 appmenu-gtk3-module
 qt6-style-kvantum
-qt6-style-kvantum-themes
+qt-style-kvantum-themes
 fonts-inter
 fonts-noto
 fonts-noto-color-emoji
