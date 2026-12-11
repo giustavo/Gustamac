@@ -57,7 +57,7 @@ prepare_chroot() {
   mount -t proc proc "$CHROOT/proc"
   mount -t sysfs sys "$CHROOT/sys"
   mount -t tmpfs tmpfs "$CHROOT/run"
-  cp -L /etc/resolv.conf "$CHROOT/etc/resolv.conf"
+  rm -f "$CHROOT/etc/resolv.conf"; cp -L /etc/resolv.conf "$CHROOT/etc/resolv.conf"
   # nenhum serviço sobe durante o build
   printf '#!/bin/sh\nexit 101\n' > "$CHROOT/usr/sbin/policy-rc.d"; chmod +x "$CHROOT/usr/sbin/policy-rc.d"
 
@@ -68,17 +68,27 @@ prepare_chroot() {
 }
 
 run_chroot_scripts() {
+  # Se o host usa proxy HTTPS (redes corporativas/sandbox), repassa ao chroot. No GitHub não há.
+  local extra=()
+  if [[ -n "${https_proxy:-${HTTPS_PROXY:-}}" ]]; then
+    extra+=("https_proxy=${https_proxy:-$HTTPS_PROXY}" "HTTPS_PROXY=${https_proxy:-$HTTPS_PROXY}")
+  fi
+  local ca="${SSL_CERT_FILE:-${CURL_CA_BUNDLE:-}}"
+  if [[ -n "$ca" && -f "$ca" ]]; then
+    cp "$ca" "$CHROOT/run/host-ca.crt"     # /run é tmpfs: não vai para a ISO
+    extra+=(GIT_SSL_CAINFO=/run/host-ca.crt CURL_CA_BUNDLE=/run/host-ca.crt SSL_CERT_FILE=/run/host-ca.crt)
+  fi
   for s in "$ROOT_DIR"/chroot/[0-9]*.sh; do
     log "chroot: $(basename "$s")"
     chroot "$CHROOT" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
-      LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive SKIP_FLATPAK="$SKIP_FLATPAK" \
+      LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive SKIP_FLATPAK="$SKIP_FLATPAK" "${extra[@]}" \
       /bin/bash -Eeuo pipefail "/tmp/gustamac/chroot/$(basename "$s")"
   done
 }
 
 finish_chroot() {
   rm -f "$CHROOT/usr/sbin/policy-rc.d"
-  : > "$CHROOT/etc/resolv.conf"
+  ln -sf ../run/systemd/resolve/stub-resolv.conf "$CHROOT/etc/resolv.conf"
   umount_chroot
 }
 
