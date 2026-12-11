@@ -23,8 +23,8 @@ fetch vinceliuice/WhiteSur-cursors "$WHITESUR_CURSOR_REF" "$SRC/WhiteSur-cursors
 (cd "$SRC/WhiteSur-cursors" && ./install.sh)
 
 fetch vinceliuice/WhiteSur-gtk-theme "$WHITESUR_GTK_REF" "$SRC/WhiteSur-gtk-theme"
-(cd "$SRC/WhiteSur-gtk-theme" && ./install.sh -d /usr/share/themes -c light -c dark -l --round || \
- ./install.sh -d /usr/share/themes)
+# o instalador do tema GTK exige um "usuário"; no build somos root
+(cd "$SRC/WhiteSur-gtk-theme" && USER=root SUDO_USER=root TERM=dumb ./install.sh -d /usr/share/themes -c light -c dark --round)
 
 # ---------------- Logo Gustamac no lugar de qualquer logo de terceiros ----------------
 install -Dm644 "$B/logo.svg" /usr/share/icons/hicolor/scalable/apps/gustamac-logo.svg
