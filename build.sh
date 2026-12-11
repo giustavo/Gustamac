@@ -105,8 +105,21 @@ make_iso_tree() {
   grep -v '^#' "$ROOT_DIR/config/packages-remove.list" | grep -v '^$' > "$ISO_DIR/casper/filesystem.manifest-remove" || true
 
   log "Comprimindo sistema (squashfs zstd) — demora"
+  # Dois arquivos, cada um < 4 GB: o Linux lê mal arquivos > 4 GB direto da ISO (multi-extent).
+  # O casper monta todos os /casper/*.squashfs em camadas, e o Calamares copia os dois.
   mksquashfs "$CHROOT" "$ISO_DIR/casper/filesystem.squashfs" -noappend -comp zstd \
-    -Xcompression-level 19 -b 1M -e boot/grub -e tmp/gustamac
+    -Xcompression-level 19 -b 1M -e boot/grub -e tmp/gustamac -e var/lib/flatpak
+  local fp="$WORK/flatpak-layer"
+  rm -rf "$fp"; mkdir -p "$fp/var/lib/flatpak"
+  if [ -d "$CHROOT/var/lib/flatpak" ]; then
+    mount --bind "$CHROOT/var/lib/flatpak" "$fp/var/lib/flatpak"
+    mksquashfs "$fp" "$ISO_DIR/casper/flatpak.squashfs" -noappend -comp zstd -Xcompression-level 19 -b 1M
+    umount "$fp/var/lib/flatpak"
+  fi
+  for f in "$ISO_DIR"/casper/*.squashfs; do
+    sz=$(stat -c %s "$f"); log "$(basename "$f"): $((sz/1048576)) MB"
+    [ "$sz" -lt 4294967296 ] || die "$(basename "$f") passou de 4 GB: divida em mais camadas"
+  done
   du -sx --block-size=1 "$CHROOT" | cut -f1 > "$ISO_DIR/casper/filesystem.size"
 
   echo "$DISTRO_NAME $DISTRO_VERSION \"$DISTRO_CODENAME\" - $ARCH ($(date +%Y%m%d))" > "$ISO_DIR/.disk/info"

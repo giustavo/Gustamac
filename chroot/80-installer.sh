@@ -118,6 +118,19 @@ script:
   - "-update-grub"
 S
 
+# Copia as duas camadas do pendrive (sistema + apps Flatpak) para o disco
+cat > $C/modules/unpackfs.conf <<'S'
+---
+unpack:
+    -   source: "/cdrom/casper/filesystem.squashfs"
+        sourcefs: "squashfs"
+        destination: ""
+    -   source: "/cdrom/casper/flatpak.squashfs"
+        sourcefs: "squashfs"
+        destination: ""
+        optional: true
+S
+
 # Padrões do instalador: ext4 (snapshots Timeshift via rsync), swap só zram
 sed -i -e 's/^defaultFileSystemType:.*/defaultFileSystemType: "ext4"/' $C/modules/partition.conf || true
 grep -q '^userSwapChoices' $C/modules/partition.conf || cat >> $C/modules/partition.conf <<'S'
