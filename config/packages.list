@@ -181,6 +181,11 @@ libxcb-randr0-dev
 libxcb-shm0-dev
 libxcb-res0-dev
 libxcb-sync-dev
+libdrm-dev
+libepoxy-dev
+libwayland-dev
+libxkbcommon-dev
+libegl-dev
 librsvg2-bin
 sassc
 libglib2.0-dev-bin

@@ -1,7 +1,11 @@
 # Apps já instalados: Firefox, Steam, Roblox (Sober), Claude
 B=/tmp/gustamac/branding
 
-flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+if [ "${SKIP_FLATPAK:-0}" = "1" ]; then
+  flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+else
+  flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+fi
 if [ "${SKIP_FLATPAK:-0}" != "1" ]; then
   for app in org.mozilla.firefox com.valvesoftware.Steam org.vinegarhq.Sober; do
     for try in 1 2 3; do
