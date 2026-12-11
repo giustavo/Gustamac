@@ -103,31 +103,53 @@ done
 
 # ---------------- Better Blur DX: vidro com refração nas bordas (Liquid Glass) ----------------
 fetch xarblu/kwin-effects-better-blur-dx "$BETTER_BLUR_REF" "$SRC/better-blur-dx"
+install -Dm644 /tmp/gustamac/config/glass-build-deps.list /usr/share/gustamac/glass-build-deps.list
 install -Dm755 /dev/stdin /usr/local/sbin/gustamac-rebuild-glass <<'EOF'
 #!/bin/bash
-# Recompila o efeito de vidro quando o KWin é atualizado (o efeito precisa da versão exata).
-# Se falhar, o sistema continua com o desfoque padrão do KDE: nada quebra.
-set -e
+# Recompila o efeito de vidro para a versão exata do KWin.
+# As ferramentas de compilação são baixadas só agora e apagadas no fim (sistema leve).
+# Se falhar, fica o desfoque padrão do KDE: nada quebra.
 SRC=/usr/src/gustamac/better-blur-dx
 KV=$(dpkg-query -W -f='${Version}' kwin-wayland 2>/dev/null || echo none)
 STAMP=/var/lib/gustamac/glass-built-for
 mkdir -p /var/lib/gustamac
 [ "$(cat $STAMP 2>/dev/null)" = "$KV" ] && [ "$1" != "--force" ] && exit 0
+exec 9>/var/lib/gustamac/glass.lock; flock 9
+mapfile -t DEPS < <(grep -v '^#' /usr/share/gustamac/glass-build-deps.list | sed '/^$/d')
+NEW=(); for d in "${DEPS[@]}"; do dpkg -s "$d" >/dev/null 2>&1 || NEW+=("$d"); done
+export DEBIAN_FRONTEND=noninteractive
+LOG=/var/log/gustamac-glass.log
+[ ${#NEW[@]} -gt 0 ] && apt-get install -y "${NEW[@]}" >$LOG 2>&1
 rm -rf "$SRC/build"; mkdir -p "$SRC/build"; cd "$SRC/build"
-if cmake .. -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release >/var/log/gustamac-glass.log 2>&1 \
-   && make -j"$(nproc)" >>/var/log/gustamac-glass.log 2>&1 && make install >>/var/log/gustamac-glass.log 2>&1; then
-  echo "$KV" > $STAMP
-  rm -f /var/lib/gustamac/glass-disabled
+if cmake .. -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release >>$LOG 2>&1 \
+   && make -j"$(nproc)" >>$LOG 2>&1 && make install >>$LOG 2>&1; then
+  echo "$KV" > $STAMP; rm -f /var/lib/gustamac/glass-disabled
 else
-  touch /var/lib/gustamac/glass-disabled      # sessões usam o blur padrão do KDE
+  touch /var/lib/gustamac/glass-disabled
 fi
-rm -rf "$SRC/build"
+cd /; rm -rf "$SRC/build"
+if [ ${#NEW[@]} -gt 0 ]; then
+  # só remove o que nenhum outro programa usa (seguro)
+  apt-mark auto "${NEW[@]}" >/dev/null 2>&1
+  apt-get autoremove -y --purge >>$LOG 2>&1
+fi
 exit 0
 EOF
 /usr/local/sbin/gustamac-rebuild-glass --force
 [ -f /var/lib/gustamac/glass-disabled ] && echo "AVISO: Better Blur DX não compilou; usando blur padrão" || echo "Better Blur DX OK"
+# Após atualizações: o apt só agenda; o serviço roda quando o apt terminar (não trava o apt)
+cat > /etc/systemd/system/gustamac-rebuild-glass.service <<'EOF'
+[Unit]
+Description=Gustamac: recompilar efeito de vidro após atualização do KDE
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sh -c 'while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do sleep 5; done'
+ExecStart=/usr/local/sbin/gustamac-rebuild-glass
+Nice=15
+EOF
 cat > /etc/apt/apt.conf.d/85-gustamac-glass <<'EOF'
-DPkg::Post-Invoke { "[ -x /usr/local/sbin/gustamac-rebuild-glass ] && /usr/local/sbin/gustamac-rebuild-glass || true"; };
+DPkg::Post-Invoke { "if [ -d /run/systemd/system ] && [ \"$(dpkg-query -W -f='${Version}' kwin-wayland 2>/dev/null)\" != \"$(cat /var/lib/gustamac/glass-built-for 2>/dev/null)\" ]; then systemctl start --no-block gustamac-rebuild-glass.service; fi || true"; };
 EOF
 
 # ---------------- Fonte Inter como padrão do sistema ----------------

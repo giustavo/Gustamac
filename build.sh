@@ -104,16 +104,15 @@ make_iso_tree() {
   # pacotes que saem do sistema instalado (o Calamares remove)
   grep -v '^#' "$ROOT_DIR/config/packages-remove.list" | grep -v '^$' > "$ISO_DIR/casper/filesystem.manifest-remove" || true
 
-  log "Comprimindo sistema (squashfs zstd) — demora"
+  log "Comprimindo sistema (squashfs xz) — demora"
   # Dois arquivos, cada um < 4 GB: o Linux lê mal arquivos > 4 GB direto da ISO (multi-extent).
   # O casper monta todos os /casper/*.squashfs em camadas, e o Calamares copia os dois.
-  mksquashfs "$CHROOT" "$ISO_DIR/casper/filesystem.squashfs" -noappend -comp zstd \
-    -Xcompression-level 19 -b 1M -e boot/grub -e tmp/gustamac -e var/lib/flatpak
+  mksquashfs "$CHROOT" "$ISO_DIR/casper/filesystem.squashfs" -noappend -comp xz -Xbcj x86 -b 1M -e boot/grub -e tmp/gustamac -e var/lib/flatpak
   local fp="$WORK/flatpak-layer"
   rm -rf "$fp"; mkdir -p "$fp/var/lib/flatpak"
   if [ -d "$CHROOT/var/lib/flatpak" ]; then
     mount --bind "$CHROOT/var/lib/flatpak" "$fp/var/lib/flatpak"
-    mksquashfs "$fp" "$ISO_DIR/casper/flatpak.squashfs" -noappend -comp zstd -Xcompression-level 19 -b 1M
+    mksquashfs "$fp" "$ISO_DIR/casper/flatpak.squashfs" -noappend -comp xz -b 1M
     umount "$fp/var/lib/flatpak"
   fi
   for f in "$ISO_DIR"/casper/*.squashfs; do
