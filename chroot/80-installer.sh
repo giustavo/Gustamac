@@ -138,7 +138,15 @@ firmwareType:
     bios: "-/bin/true"
     "*": "-/bin/true"
 S
-sed -i 's|^\(\s*-\) rm ${ROOT}/etc/apt/sources.list.d/cdrom.sources|\1 "-rm -f ${ROOT}/etc/apt/sources.list.d/cdrom.sources"|' $C/modules/shellprocess_rmcdrom.conf 2>/dev/null || true
+cat > $C/modules/shellprocess_rmcdrom.conf <<'S'
+---
+dontChroot: true
+timeout: 30
+script:
+    - "-rm -f ${ROOT}/etc/apt/sources.list.d/cdrom.sources"
+    - "-umount ${ROOT}/cdrom"
+    - "-rmdir ${ROOT}/cdrom"
+S
 
 # Padrões do instalador: ext4 (snapshots Timeshift via rsync), swap só zram
 sed -i -e 's/^defaultFileSystemType:.*/defaultFileSystemType: "ext4"/' $C/modules/partition.conf || true
