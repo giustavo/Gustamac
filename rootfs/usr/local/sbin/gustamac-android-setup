@@ -1,0 +1,8 @@
+#!/bin/bash
+# Ações de administrador do Android (chamadas via pkexec, sem senha para o usuário logado)
+case "$1" in
+  init)  waydroid init -s VANILLA -f >/var/log/gustamac-android.log 2>&1 && systemctl start waydroid-container ;;
+  start) systemctl start waydroid-container ;;
+  stop)  systemctl stop waydroid-container ;;
+  *) exit 2 ;;
+esac

@@ -1,0 +1,29 @@
+---
+componentName: gustamac
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1024px,640px
+windowPlacement: center
+strings:
+    productName:         Gustamac
+    shortProductName:    Gustamac
+    version:             "1.0 Aurora"
+    shortVersion:        "1.0"
+    versionedName:       Gustamac 1.0
+    shortVersionedName:  Gustamac 1.0
+    bootloaderEntryName: Gustamac
+    productUrl:          https://github.com/giustavo/Gustamac
+    supportUrl:          https://github.com/giustavo/Gustamac/issues
+    releaseNotesUrl:     https://github.com/giustavo/Gustamac/releases
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+slideshow:               "show.qml"
+slideshowAPI:            2
+style:
+   SidebarBackground:    "#1B1446"
+   SidebarText:          "#FFFFFF"
+   SidebarTextCurrent:   "#8B7BFF"
+   SidebarBackgroundCurrent: "#2A2160"

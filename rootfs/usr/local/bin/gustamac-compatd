@@ -1,0 +1,21 @@
+#!/usr/bin/python3 -I
+"""Serviço D-Bus sob demanda (só existe enquanto é chamado).
+O script do KWin chama StopAndroid quando o último app Android fecha há 2 minutos."""
+import subprocess
+import dbus, dbus.service, dbus.mainloop.glib
+from gi.repository import GLib
+
+class Compat(dbus.service.Object):
+    @dbus.service.method("org.gustamac.Compat", in_signature="", out_signature="")
+    def StopAndroid(self):
+        subprocess.run(["waydroid", "session", "stop"], capture_output=True)
+        subprocess.run(["pkexec", "/usr/local/sbin/gustamac-android-setup", "stop"], capture_output=True)
+        GLib.timeout_add_seconds(5, loop.quit)
+
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+bus = dbus.SessionBus()
+name = dbus.service.BusName("org.gustamac.Compat", bus)
+Compat(bus, "/org/gustamac/Compat")
+loop = GLib.MainLoop()
+GLib.timeout_add_seconds(60, loop.quit)
+loop.run()

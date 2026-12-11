@@ -1,0 +1,55 @@
+# Base: repositórios oficiais do Ubuntu (sem misturar), idioma, identidade do sistema
+source /tmp/gustamac/config/gustamac.conf
+
+cat > /etc/apt/sources.list.d/ubuntu.sources <<EOF
+Types: deb
+URIs: $UBUNTU_MIRROR
+Suites: $UBUNTU_SUITE $UBUNTU_SUITE-updates $UBUNTU_SUITE-backports
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+Types: deb
+URIs: http://security.ubuntu.com/ubuntu
+Suites: $UBUNTU_SUITE-security
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+EOF
+rm -f /etc/apt/sources.list
+
+# Sem Snap: bloqueia a volta do snapd por dependência
+cat > /etc/apt/preferences.d/no-snap.pref <<'EOF'
+Package: snapd firefox thunderbird chromium-browser
+Pin: release a=*
+Pin-Priority: -10
+EOF
+
+cat > /etc/apt/apt.conf.d/90gustamac <<'EOF'
+APT::Install-Suggests "false";
+Acquire::Retries "5";
+EOF
+
+dpkg --add-architecture i386        # necessário para Wine 32-bit e Steam
+apt-get update
+apt-get -y dist-upgrade
+
+apt-get install -y locales tzdata
+sed -i "s/^# *\($DEFAULT_LOCALE\)/\1/; s/^# *\(en_US.UTF-8\)/\1/" /etc/locale.gen
+locale-gen
+update-locale LANG="$DEFAULT_LOCALE" LANGUAGE="pt_BR:pt:en"
+ln -sf "/usr/share/zoneinfo/$DEFAULT_TIMEZONE" /etc/localtime
+echo "$DEFAULT_TIMEZONE" > /etc/timezone
+
+echo "$DISTRO_ID" > /etc/hostname
+cat > /etc/hosts <<EOF
+127.0.0.1 localhost
+127.0.1.1 $DISTRO_ID
+::1 localhost ip6-localhost ip6-loopback
+EOF
+
+cat > /etc/default/keyboard <<EOF
+XKBMODEL="abnt2"
+XKBLAYOUT="$DEFAULT_KEYMAP"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+EOF

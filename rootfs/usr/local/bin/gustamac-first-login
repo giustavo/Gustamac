@@ -1,0 +1,20 @@
+#!/bin/bash
+# Roda uma vez por usuário: touchpad estilo Mac, tema conforme horário, pastas.
+FLAG=~/.local/state/gustamac/first-login-done
+[ -f "$FLAG" ] && exit 0
+mkdir -p "$(dirname "$FLAG")"
+qd=$(command -v qdbus6 || command -v qdbus)
+sleep 3
+# Touchpad: tocar para clicar, rolagem natural, dois dedos = botão direito
+for dev in $($qd org.kde.KWin | grep '^/org/kde/KWin/InputDevice/'); do
+  is_tp=$($qd org.kde.KWin "$dev" org.kde.KWin.InputDevice.touchpad 2>/dev/null)
+  [ "$is_tp" = "true" ] || continue
+  for prop in "tapToClick true" "naturalScroll true" "tapAndDrag true" "disableWhileTyping true" "clickMethodClickfinger true" "scrollTwoFinger true"; do
+    set -- $prop
+    gdbus call --session --dest org.kde.KWin --object-path "$dev" \
+      --method org.freedesktop.DBus.Properties.Set org.kde.KWin.InputDevice "$1" "<$2>" >/dev/null 2>&1
+  done
+done
+xdg-user-dirs-update
+/usr/local/bin/gustamac-auto-theme
+touch "$FLAG"

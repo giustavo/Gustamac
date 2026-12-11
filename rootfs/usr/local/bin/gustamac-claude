@@ -1,0 +1,22 @@
+#!/bin/bash
+# Claude como app: janela própria, sem abas nem barra de endereço, ícone próprio na dock.
+APP=org.mozilla.firefox
+PROFILE="$HOME/.var/app/$APP/claude-app"
+if [ ! -f "$PROFILE/user.js" ]; then
+  mkdir -p "$PROFILE/chrome"
+  cat > "$PROFILE/user.js" <<'JS'
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.tabs.inTitlebar", 0);
+user_pref("browser.toolbars.bookmarks.visibility", "never");
+user_pref("widget.use-xdg-desktop-portal.file-picker", 1);
+JS
+  cat > "$PROFILE/chrome/userChrome.css" <<'CSS'
+#TabsToolbar, #nav-bar, #PersonalToolbar, #sidebar-box, #titlebar { visibility: collapse !important; }
+CSS
+fi
+exec flatpak run --file-forwarding "$APP" --name gustamac-claude --class gustamac-claude \
+  --no-remote --profile "$PROFILE" "${@:-https://claude.ai/new}"

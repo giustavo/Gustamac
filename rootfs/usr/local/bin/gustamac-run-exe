@@ -1,0 +1,23 @@
+#!/bin/bash
+# Abre programas do Windows (.exe/.msi) com duplo clique, sem mostrar Wine ao usuário.
+# Prefixo único e silencioso; wineserver sai sozinho quando o programa fecha (nada em segundo plano).
+export WINEPREFIX="${GUSTAMAC_WINEPREFIX:-$HOME/.local/share/gustamac/windows}"
+export WINEDEBUG=-all WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree,mshtml=" WINEESYNC=1 WINEFSYNC=1
+export WINE_LARGE_ADDRESS_AWARE=1
+file="$1"
+[ -n "$file" ] || exit 1
+if [ ! -f "$WINEPREFIX/system.reg" ]; then
+  mkdir -p "$WINEPREFIX"
+  ( wineboot -i >/dev/null 2>&1 ) &
+  pid=$!
+  dlg=$(kdialog --title "Preparando" --progressbar "Preparando para abrir programas do Windows pela primeira vez…" 0 2>/dev/null)
+  wait $pid
+  [ -n "$dlg" ] && qdbus6 $dlg close >/dev/null 2>&1
+  wine reg add 'HKCU\Software\Wine\X11 Driver' /v Decorated /d Y /f >/dev/null 2>&1
+fi
+# Programas instalados geram atalhos normais no Launchpad
+export WINEDLLOVERRIDES="mscoree,mshtml="
+case "${file,,}" in
+  *.msi) exec wine msiexec /i "$file" ;;
+  *)     cd "$(dirname "$file")" && exec wine start /unix "$file" ;;
+esac

@@ -1,0 +1,70 @@
+name: Gerar ISO do Gustamac
+
+on:
+  workflow_dispatch:          # botão "Run workflow" na aba Actions
+  push:
+    branches: [ main ]
+    paths-ignore: [ "**.md", "docs/**" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-iso
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liberar espaço em disco do runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune -af >/dev/null || true
+          sudo mkdir -p /mnt/gm && sudo chown root:root /mnt/gm
+          df -h / /mnt
+
+      - name: Compilar ISO (Ubuntu 26.04 em container privilegiado)
+        run: |
+          sudo docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE":/src -v /mnt/gm:/mnt/gm \
+            -e WORK=/mnt/gm/work -e OUT_DIR=/mnt/gm/out \
+            ubuntu:26.04 bash -c "apt-get update -qq && apt-get install -y -qq ca-certificates >/dev/null && /src/build.sh"
+          ls -la /mnt/gm/out
+
+      - name: Dividir ISO em partes de 1,9 GB (limite do GitHub é 2 GB por arquivo)
+        id: split
+        run: |
+          cd /mnt/gm/out
+          ISO=$(ls *.iso | head -1)
+          sudo split -b 1900M -d -a 1 "$ISO" "$ISO.parte"
+          sudo chown $USER *
+          cp "$GITHUB_WORKSPACE/tools/juntar-iso.bat" .
+          sed -i "s/@ISO@/$ISO/g" juntar-iso.bat
+          sed -i 's/$/\r/' juntar-iso.bat
+          echo "iso=$ISO" >> "$GITHUB_OUTPUT"
+          echo "tag=build-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          ls -la
+
+      - name: Publicar na aba Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd /mnt/gm/out
+          TAG=${{ steps.split.outputs.tag }}
+          ISO=${{ steps.split.outputs.iso }}
+          cat > notas.md <<EOF
+          ## Como baixar e gravar (Windows)
+          1. Baixe **todos** os arquivos \`$ISO.parte0\`, \`.parte1\`, \`.parte2\`… e o \`juntar-iso.bat\` para a **mesma pasta**.
+          2. Dê dois cliques em **juntar-iso.bat**. Ele cria o \`$ISO\` e confere se está íntegro.
+          3. Grave no pendrive (8 GB ou mais) com o **Rufus** (modo DD) ou copie para um pendrive com **Ventoy**.
+          4. No notebook, ligue apertando **F12** (ou o botãozinho Novo/Novo Button da Lenovo) e escolha o pendrive.
+
+          SHA256 da ISO: \`$(cut -d' ' -f1 "$ISO.sha256")\`
+          EOF
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Gustamac 1.0 — $TAG" \
+            --notes-file notas.md --latest \
+            "$ISO".parte* "$ISO.sha256" juntar-iso.bat

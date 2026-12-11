@@ -1,0 +1,30 @@
+#!/bin/bash
+# Modo claro de dia (07h–18h59) e escuro à noite. Troca tema Plasma, Kvantum e GTK juntos.
+# Para desativar:  kwriteconfig6 --file gustamacrc --group Theme --key Auto false
+# Para forçar:     gustamac-auto-theme light | dark
+cfg() { kreadconfig6 --file gustamacrc --group Theme --key "$1" --default "$2"; }
+mode="$1"
+if [ -z "$mode" ]; then
+  [ "$(cfg Auto true)" = "true" ] || exit 0
+  h=$(date +%H); h=$((10#$h))
+  start=$(cfg DayStart 7); end=$(cfg NightStart 19)
+  if [ "$h" -ge "$start" ] && [ "$h" -lt "$end" ]; then mode=light; else mode=dark; fi
+fi
+current=$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage)
+target=org.gustamac.glass.$mode
+if [ "$current" != "$target" ]; then
+  plasma-apply-lookandfeel -a "$target" >/dev/null 2>&1
+fi
+if [ "$mode" = dark ]; then kv=GustamacGlassDark; gtk=WhiteSur-Dark; dark=true; else kv=GustamacGlass; gtk=WhiteSur-Light; dark=false; fi
+mkdir -p ~/.config/Kvantum
+kwriteconfig6 --file ~/.config/Kvantum/kvantum.kvconfig --group General --key theme "$kv"
+for v in 3.0 4.0; do
+  f=~/.config/gtk-$v/settings.ini
+  [ -f "$f" ] || continue
+  sed -i "s/^gtk-theme-name=.*/gtk-theme-name=$gtk/; s/^gtk-application-prefer-dark-theme=.*/gtk-application-prefer-dark-theme=$dark/" "$f"
+done
+command -v gsettings >/dev/null && {
+  gsettings set org.gnome.desktop.interface gtk-theme "$gtk" 2>/dev/null
+  gsettings set org.gnome.desktop.interface color-scheme "$([ $dark = true ] && echo prefer-dark || echo prefer-light)" 2>/dev/null
+}
+exit 0

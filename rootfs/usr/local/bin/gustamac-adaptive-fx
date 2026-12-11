@@ -1,0 +1,40 @@
+#!/bin/bash
+# Efeitos adaptativos: desliga o vidro (blur) quando
+#  - um jogo está rodando (GameMode ativo — Steam/Sober/Wine usam), ou
+#  - bateria abaixo de 20% sem carregador, ou
+#  - o computador está em modo economia de energia e a bateria abaixo de 35%.
+# Religa sozinho quando a condição passa. Custo: quase zero (checa a cada 5 s).
+effect=better_blur_dx
+[ -f /var/lib/gustamac/glass-disabled ] && effect=blur
+qd=$(command -v qdbus6 || command -v qdbus)
+state=on
+set_fx() {
+  [ "$1" = "$state" ] && return
+  if [ "$1" = off ]; then
+    $qd org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect "$effect" >/dev/null 2>&1
+    $qd org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect magiclamp >/dev/null 2>&1
+  else
+    $qd org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect "$effect" >/dev/null 2>&1
+    $qd org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect magiclamp >/dev/null 2>&1
+  fi
+  state=$1
+}
+battery_low() {
+  for b in /sys/class/power_supply/BAT*; do
+    [ -d "$b" ] || continue
+    cap=$(cat "$b/capacity" 2>/dev/null || echo 100); st=$(cat "$b/status" 2>/dev/null)
+    [ "$st" = "Discharging" ] || return 1
+    [ "$cap" -lt 20 ] && return 0
+    prof=$(powerprofilesctl get 2>/dev/null)
+    [ "$prof" = "power-saver" ] && [ "$cap" -lt 35 ] && return 0
+  done
+  return 1
+}
+game_running() {
+  gamemoded -s 2>/dev/null | grep -q "is active" && return 0
+  pgrep -f 'steam_app_|SteamLaunch AppId|org\.vinegarhq\.Sober' >/dev/null 2>&1 && return 0
+  return 1
+}
+while sleep 5; do
+  if game_running || battery_low; then set_fx off; else set_fx on; fi
+done

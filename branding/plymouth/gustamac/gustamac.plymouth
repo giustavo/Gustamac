@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Gustamac
+Description=Tela de inicialização do Gustamac (vidro)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/gustamac
+ScriptFile=/usr/share/plymouth/themes/gustamac/gustamac.script

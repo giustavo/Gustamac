@@ -1,0 +1,52 @@
+// Gustamac — boot com logo de vidro "respirando" e barra de progresso em pílula
+Window.SetBackgroundTopColor(0.03, 0.04, 0.14);
+Window.SetBackgroundBottomColor(0.16, 0.05, 0.22);
+
+sw = Window.GetWidth(); sh = Window.GetHeight();
+
+bg_img = Image("background.png");
+bg = Sprite(bg_img.Scale(sw, sh)); bg.SetZ(-100);
+
+size = Math.Int(Math.Min(sw, sh) * 0.16);
+logo_img = Image("logo.png").Scale(size, size);
+logo = Sprite(logo_img);
+logo.SetPosition(sw/2 - size/2, sh/2 - size/2 - sh*0.04, 10);
+
+glow_img = Image("glow.png").Scale(size*2, size*2);
+glow = Sprite(glow_img);
+glow.SetPosition(sw/2 - size, sh/2 - size - sh*0.04, 5);
+
+bar_w = Math.Int(size * 1.6); bar_h = Math.Int(size * 0.06) + 2;
+track = Sprite(Image("track.png").Scale(bar_w, bar_h));
+track.SetPosition(sw/2 - bar_w/2, sh/2 + size*0.85, 10);
+fill_img = Image("fill.png");
+fill = Sprite(); fill.SetPosition(sw/2 - bar_w/2, sh/2 + size*0.85, 11);
+
+t = 0; progress_v = 0;
+fun refresh() {
+  t++;
+  glow.SetOpacity(0.45 + 0.35 * Math.Sin(t / 18));
+  w = Math.Int(bar_w * progress_v);
+  if (w < bar_h) w = bar_h;
+  fill.SetImage(fill_img.Scale(w, bar_h));
+}
+Plymouth.SetRefreshFunction(refresh);
+fun on_progress(duration, progress) { progress_v = progress; }
+Plymouth.SetBootProgressFunction(on_progress);
+
+// Senha de disco criptografado (se usar)
+fun on_password(prompt, bullets) {
+  msg = Sprite(Image.Text(prompt + "  " + bullets, 1, 1, 1));
+  msg.SetPosition(sw/2 - msg.GetImage().GetWidth()/2, sh/2 + size*1.2, 20);
+  global.pw = msg;
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+fun on_normal() { if (global.pw) global.pw.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(on_normal);
+
+fun on_message(text) {
+  m = Sprite(Image.Text(text, 0.85, 0.85, 0.95));
+  m.SetPosition(sw/2 - m.GetImage().GetWidth()/2, sh - 60, 20);
+  global.msgsprite = m;
+}
+Plymouth.SetMessageFunction(on_message);

@@ -1,0 +1,12 @@
+[Unit]
+Description=Gustamac: efeitos visuais adaptativos (jogos e bateria)
+After=plasma-workspace.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/local/bin/gustamac-adaptive-fx
+Restart=on-failure
+Nice=10
+
+[Install]
+WantedBy=plasma-workspace.target

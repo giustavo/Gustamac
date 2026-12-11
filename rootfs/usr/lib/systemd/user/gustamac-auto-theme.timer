@@ -1,0 +1,10 @@
+[Unit]
+Description=Gustamac: verificar horário para claro/escuro
+
+[Timer]
+OnCalendar=*-*-* 07,19:00:05
+OnStartupSec=20
+Persistent=true
+
+[Install]
+WantedBy=timers.target

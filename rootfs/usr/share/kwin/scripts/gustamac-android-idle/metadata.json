@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "gustamac-android-idle",
+    "Name": "Gustamac: desligar Android ocioso",
+    "Description": "Desliga o suporte a Android 2 minutos depois que o último app Android fecha.",
+    "License": "GPL-3.0",
+    "EnabledByDefault": true
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js",
+  "KPackageStructure": "KWin/Script"
+}

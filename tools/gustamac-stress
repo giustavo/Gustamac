@@ -1,0 +1,34 @@
+#!/bin/bash
+# Gustamac — teste de estresse: abre vários apps, navegador, um .exe, (jogo opcional)
+# e mede RAM, swap(zram), CPU, temperatura e FPS durante N segundos.
+# Uso: gustamac-stress [segundos]   (padrão 180)
+DUR=${1:-180}
+LOG="$(xdg-user-dir DESKTOP 2>/dev/null || echo ~)/estresse-gustamac-$(date +%H%M).csv"
+echo "Abrindo apps…"
+dolphin >/dev/null 2>&1 & konsole >/dev/null 2>&1 & systemsettings >/dev/null 2>&1 & kate >/dev/null 2>&1 &
+flatpak run org.mozilla.firefox https://www.youtube.com/watch?v=aqz-KE-bpKQ https://pt.wikipedia.org https://maps.google.com >/dev/null 2>&1 &
+command -v wine >/dev/null && (gustamac-run-exe "$(ls ~/.local/share/gustamac/windows/drive_c/windows/notepad.exe 2>/dev/null || echo C:/windows/notepad.exe)" >/dev/null 2>&1 &)
+# carga 3D medida: vkcube/glxgears mostram FPS
+FPSLOG=/tmp/fps.log; : > $FPSLOG
+(vblank_mode=0 timeout "$DUR" glxgears -info 2>/dev/null | grep --line-buffered FPS > $FPSLOG &)
+echo "Se quiser, abra também um jogo da Steam agora. Medindo por $DUR s…"
+echo "tempo_s,ram_usada_MB,ram_livre_MB,zram_MB,cpu_%,temp_C,fps" > "$LOG"
+prev=($(head -1 /proc/stat)); t0=$(date +%s); worst_free=999999; max_cpu=0
+while [ $(( $(date +%s) - t0 )) -lt "$DUR" ]; do
+  sleep 2
+  cur=($(head -1 /proc/stat))
+  idle=$(( ${cur[4]} - ${prev[4]} )); tot=0; for i in 1 2 3 4 5 6 7 8; do tot=$((tot + ${cur[$i]} - ${prev[$i]})); done
+  cpu=$(( tot>0 ? 100*(tot-idle)/tot : 0 )); prev=("${cur[@]}")
+  read -r used free <<<"$(free -m | awk '/Mem:/{print $3, $7}')"
+  z=$(zramctl --noheadings -o DATA --bytes 2>/dev/null | awk '{s+=$1} END{print int(s/1048576)}')
+  temp=$(sensors 2>/dev/null | awk '/Package id 0/{gsub(/[+°C]/,"",$4); print int($4)}'); temp=${temp:-$(($(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -1)/1000))}
+  fps=$(tail -1 $FPSLOG | awk '{print int($(NF-1))}')
+  echo "$(( $(date +%s)-t0 )),$used,$free,${z:-0},$cpu,$temp,${fps:-}" >> "$LOG"
+  printf '\rRAM usada %5s MB | livre %5s MB | zram %4s MB | CPU %3s%% | %s°C | FPS %s   ' "$used" "$free" "${z:-0}" "$cpu" "$temp" "${fps:--}"
+  [ "$free" -lt "$worst_free" ] && worst_free=$free; [ "$cpu" -gt "$max_cpu" ] && max_cpu=$cpu
+done
+echo; echo "---- Resumo ----"
+echo "Menor RAM livre: $worst_free MB | Pico de CPU: $max_cpu%"
+echo "Apps encerrados pelo earlyoom: $(journalctl -u earlyoom --since "-$((DUR+30)) s" --no-pager 2>/dev/null | grep -c 'sending SIG')"
+echo "Travamentos da interface (kwin/plasmashell reiniciados): $(journalctl --user --since "-$((DUR+30)) s" --no-pager 2>/dev/null | grep -ci 'plasmashell.*crash\|kwin.*crash')"
+echo "Dados completos (abre no LibreOffice/Planilhas): $LOG"

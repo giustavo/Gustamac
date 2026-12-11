@@ -1,0 +1,56 @@
+#!/bin/bash
+# Gustamac — checklist de hardware para rodar no PENDRIVE LIVE antes de instalar.
+# Abra o Konsole e digite:  gustamac-hwcheck
+# Testes automáticos + perguntas simples (s/n). No fim gera um relatório na Área de Trabalho.
+R="$(xdg-user-dir DESKTOP 2>/dev/null || echo ~)/relatorio-hardware-gustamac.txt"
+ok=0; fail=0
+g() { printf '\e[1;32m✔ %s\e[0m\n' "$1"; echo "OK    $1" >> "$R"; ok=$((ok+1)); }
+b() { printf '\e[1;31m✘ %s\e[0m\n' "$1"; echo "FALHA $1" >> "$R"; fail=$((fail+1)); }
+ask() { local a; read -rp "   $1 [s/n] " a; [[ "$a" =~ ^[sS] ]] && g "$2" || b "$2"; }
+echo "Relatório de hardware Gustamac — $(date)" > "$R"
+echo; echo "== Testes automáticos =="
+
+lspci -nnk | grep -A3 '8086:3166' | grep -q 'in use: iwlwifi' && g "Wi-Fi Intel AC 3165 com driver iwlwifi" || \
+  { lspci -nnk | grep -iA3 network | grep -q 'in use' && g "Placa Wi-Fi com driver" || b "Wi-Fi sem driver"; }
+nmcli -t -f WIFI g 2>/dev/null | grep -q enabled && g "Wi-Fi ligado no NetworkManager" || b "Wi-Fi desligado/bloqueado (rfkill)"
+[ "$(nmcli -t -f TYPE,STATE d | grep '^wifi:' | cut -d: -f2)" = "connected" ] && g "Conectado a uma rede Wi-Fi" || echo "   (conecte-se a uma rede Wi-Fi pelo ícone da barra e rode de novo para testar)"
+ping -c2 -W3 1.1.1.1 >/dev/null 2>&1 && g "Internet funcionando" || b "Sem internet"
+bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && g "Bluetooth Intel ligado" || b "Bluetooth não ligou"
+pactl info 2>/dev/null | grep -q PipeWire && g "Áudio: PipeWire ativo" || b "PipeWire não está ativo"
+pactl list short sinks 2>/dev/null | grep -qi 'analog\|hda\|sof' && g "Saída de áudio interna detectada" || b "Saída interna não detectada"
+pactl list short sources 2>/dev/null | grep -v monitor | grep -q . && g "Microfone detectado" || b "Microfone não detectado"
+glxinfo -B 2>/dev/null | grep -q 'Intel' && g "Vídeo Intel com aceleração 3D (Mesa)" || b "Sem aceleração 3D"
+vainfo 2>&1 | grep -q 'iHD' && g "Aceleração de vídeo (VA-API iHD)" || b "VA-API iHD indisponível"
+vulkaninfo --summary 2>/dev/null | grep -qi 'Intel' && g "Vulkan Intel (jogos/Proton)" || b "Vulkan indisponível"
+[ "$XDG_SESSION_TYPE" = wayland ] && g "Sessão Wayland" || b "Sessão não é Wayland"
+ls /sys/class/power_supply/BAT* >/dev/null 2>&1 && g "Bateria: $(cat /sys/class/power_supply/BAT*/capacity)% ($(cat /sys/class/power_supply/BAT*/status))" || b "Bateria não detectada"
+ls /sys/class/backlight/* >/dev/null 2>&1 && g "Controle de brilho disponível" || b "Controle de brilho ausente"
+ls /dev/video* >/dev/null 2>&1 && g "Webcam detectada" || b "Webcam não detectada"
+libinput list-devices 2>/dev/null | grep -qi touchpad && g "Touchpad detectado (libinput)" || b "Touchpad não detectado"
+grep -q '\[s2idle\]\|\[deep\]' /sys/power/mem_sleep && g "Suspensão suportada ($(cat /sys/power/mem_sleep))" || b "Suspensão não suportada"
+swapon --show | grep -q zram && g "zram ativo" || b "zram inativo"
+systemctl is-active -q earlyoom && g "earlyoom ativo" || b "earlyoom inativo"
+lsblk -d -o NAME,DISC-GRAN | awk 'NR>1 && $2!="0B"' | grep -q . && g "SSD com suporte a TRIM" || b "TRIM não suportado"
+journalctl -b -p err --no-pager 2>/dev/null | grep -i 'firmware.*fail\|failed to load firmware' -q && b "Algum firmware falhou ao carregar (veja: journalctl -b | grep -i firmware)" || g "Nenhum firmware faltando"
+
+echo; echo "== Testes com você (responda s ou n) =="
+speaker-test -t wav -c 2 -l 1 >/dev/null 2>&1; ask "Ouviu 'Front Left' e 'Front Right' nos alto-falantes?" "Alto-falantes"
+echo "   Conecte um fone com fio agora (se tiver) e pressione Enter"; read -r
+speaker-test -t wav -c 2 -l 1 >/dev/null 2>&1; ask "Ouviu no fone? (n se não tem fone)" "Fone de ouvido"
+echo "   Gravando 4 s do microfone… fale algo"; arecord -d 4 -f cd /tmp/mic.wav >/dev/null 2>&1; aplay /tmp/mic.wav >/dev/null 2>&1
+ask "Ouviu sua voz de volta?" "Microfone"
+ask "As teclas Fn de BRILHO funcionam?" "Teclas de brilho"
+ask "As teclas Fn de VOLUME e MUDO funcionam (aparece o aviso na tela)?" "Teclas de volume/mudo"
+ask "A tecla de modo avião/Wi-Fi funciona?" "Tecla Wi-Fi"
+ask "Toque no touchpad clica? Dois dedos rolam? 4 dedos para cima abre a visão geral?" "Touchpad e gestos"
+echo "   Abrindo a webcam…"; (timeout 15 kamoso >/dev/null 2>&1 &); ask "Viu a imagem da webcam?" "Webcam"
+ask "Conectou um pendrive/celular em outra porta USB e ele apareceu no Dolphin?" "Portas USB"
+ask "Se tiver monitor/TV HDMI: a imagem e o som saíram pela TV?" "HDMI (imagem e som)"
+ask "Se tiver cartão SD: ele apareceu ao inserir?" "Leitor de cartão"
+ask "Parear um fone/caixa Bluetooth funcionou e o som saiu bem?" "Áudio Bluetooth"
+echo "   Teste da tampa: feche a tampa, espere 10 s e abra."; read -rp "   Pressione Enter quando voltar…"
+ask "O notebook suspendeu e voltou normalmente (Wi-Fi reconectou)?" "Suspender/retomar pela tampa"
+
+echo; echo "Resultado: $ok OK, $fail com problema." | tee -a "$R"
+echo "Relatório salvo em: $R"
+[ $fail -eq 0 ] && echo "Tudo certo! Pode instalar com o ícone 'Instalar Gustamac'." || echo "Mande o relatório para análise antes de instalar."

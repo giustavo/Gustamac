@@ -1,0 +1,34 @@
+#!/bin/bash
+# Instala e abre apps Android (.apk) com duplo clique, sem mostrar Waydroid ao usuário.
+# O Android só liga quando um .apk é aberto e desliga sozinho 2 min após o último app fechar.
+apk="$1"
+note() { notify-send -a "Gustamac" -i android "$1" "$2" 2>/dev/null; }
+if ! command -v waydroid >/dev/null; then
+  kdialog --error "O suporte a apps Android não está disponível nesta instalação."; exit 1
+fi
+# 1ª vez: baixa a imagem Android (≈ 900 MB, precisa de internet)
+if [ ! -f /var/lib/waydroid/waydroid.cfg ]; then
+  kdialog --title "Apps Android" --yesno "Para abrir apps Android é preciso baixar o suporte (cerca de 900 MB) uma única vez.\n\nBaixar agora?" || exit 0
+  dlg=$(kdialog --title "Apps Android" --progressbar "Baixando suporte a Android… pode levar alguns minutos." 0)
+  pkexec /usr/local/sbin/gustamac-android-setup init
+  rc=$?
+  qdbus6 $dlg close >/dev/null 2>&1
+  [ $rc -eq 0 ] || { kdialog --error "Não foi possível preparar o suporte a Android. Verifique a internet e tente de novo."; exit 1; }
+fi
+# Liga o Android sob demanda
+if ! waydroid status 2>/dev/null | grep -q "Session:.*RUNNING"; then
+  note "Abrindo app Android" "Só um instante…"
+  pkexec /usr/local/sbin/gustamac-android-setup start || exit 1
+  (waydroid session start >/dev/null 2>&1 &)
+  for i in $(seq 1 60); do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && break; sleep 1; done
+  waydroid prop set persist.waydroid.multi_windows true >/dev/null 2>&1
+  sleep 3
+fi
+[ -z "$apk" ] && exit 0
+pkg=$(aapt dump badging "$apk" 2>/dev/null | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+if [ -n "$pkg" ] && ! waydroid app list 2>/dev/null | grep -q "packageName: $pkg$"; then
+  note "Instalando" "$(basename "$apk")"
+  waydroid app install "$apk" || { kdialog --error "Não foi possível instalar este app Android."; exit 1; }
+  sleep 2
+fi
+[ -n "$pkg" ] && waydroid app launch "$pkg"

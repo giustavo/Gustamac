@@ -1,0 +1,11 @@
+[Unit]
+Description=Gustamac: modo claro/escuro conforme o horário
+After=plasma-workspace.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/gustamac-auto-theme
+
+[Install]
+WantedBy=plasma-workspace.target
