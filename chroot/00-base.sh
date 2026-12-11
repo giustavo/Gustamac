@@ -39,6 +39,12 @@ path-exclude=/usr/share/help/*/*
 path-include=/usr/share/help/pt_BR/*
 path-include=/usr/share/help/C/*
 EOF
+# Firmwares de placas de vídeo AMD/NVIDIA fora (o vídeo Intel continua completo)
+cat > /etc/dpkg/dpkg.cfg.d/91-gustamac-firmware <<'EOF'
+path-exclude=/usr/lib/firmware/amdgpu/*
+path-exclude=/usr/lib/firmware/radeon/*
+path-exclude=/usr/lib/firmware/nvidia/*
+EOF
 
 dpkg --add-architecture i386        # necessário para Wine 32-bit e Steam
 apt-get update

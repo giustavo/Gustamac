@@ -71,21 +71,19 @@ ffmpegthumbs
 kdegraphics-thumbnailers
 dolphin
 konsole
-kate
 gwenview
 okular
 ark
 kcalc
+kwrite
 kde-spectacle
-filelight
-partitionmanager
 kdialog
 khelpcenter
 appmenu-gtk3-module
 qt6-style-kvantum
 qt-style-kvantum-themes
 fonts-inter
-fonts-noto
+fonts-noto-core
 fonts-noto-color-emoji
 fonts-jetbrains-mono
 qml6-module-qtquick-effects
@@ -132,7 +130,6 @@ upower
 libinput-tools
 iio-sensor-proxy
 v4l-utils
-kamoso
 smartmontools
 
 # ===== Compatibilidade (só roda quando usada) =====
@@ -153,7 +150,6 @@ gstreamer1.0-plugins-ugly
 gstreamer1.0-libav
 gstreamer1.0-vaapi
 libavcodec-extra
-vlc
 elisa
 
 # ===== Instalador =====

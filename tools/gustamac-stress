@@ -5,7 +5,7 @@
 DUR=${1:-180}
 LOG="$(xdg-user-dir DESKTOP 2>/dev/null || echo ~)/estresse-gustamac-$(date +%H%M).csv"
 echo "Abrindo apps…"
-dolphin >/dev/null 2>&1 & konsole >/dev/null 2>&1 & systemsettings >/dev/null 2>&1 & kate >/dev/null 2>&1 &
+dolphin >/dev/null 2>&1 & konsole >/dev/null 2>&1 & systemsettings >/dev/null 2>&1 & kwrite >/dev/null 2>&1 &
 flatpak run org.mozilla.firefox https://www.youtube.com/watch?v=aqz-KE-bpKQ https://pt.wikipedia.org https://maps.google.com >/dev/null 2>&1 &
 command -v wine >/dev/null && (gustamac-run-exe "$(ls ~/.local/share/gustamac/windows/drive_c/windows/notepad.exe 2>/dev/null || echo C:/windows/notepad.exe)" >/dev/null 2>&1 &)
 # carga 3D medida: vkcube/glxgears mostram FPS
