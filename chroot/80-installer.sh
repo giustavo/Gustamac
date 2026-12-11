@@ -131,6 +131,15 @@ unpack:
         optional: true
 S
 
+# GRUB EFI e shim assinados já vêm na imagem: não depender do pool do CD (o Gustamac não tem cdrom.sources)
+cat > $C/modules/before_bootloader_context.conf <<'S'
+---
+firmwareType:
+    bios: "-/bin/true"
+    "*": "-/bin/true"
+S
+sed -i 's|^\(\s*-\) rm ${ROOT}/etc/apt/sources.list.d/cdrom.sources|\1 "-rm -f ${ROOT}/etc/apt/sources.list.d/cdrom.sources"|' $C/modules/shellprocess_rmcdrom.conf 2>/dev/null || true
+
 # Padrões do instalador: ext4 (snapshots Timeshift via rsync), swap só zram
 sed -i -e 's/^defaultFileSystemType:.*/defaultFileSystemType: "ext4"/' $C/modules/partition.conf || true
 grep -q '^userSwapChoices' $C/modules/partition.conf || cat >> $C/modules/partition.conf <<'S'
