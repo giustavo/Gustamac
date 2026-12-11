@@ -6,19 +6,29 @@ if [ "${SKIP_FLATPAK:-0}" = "1" ]; then
 else
   flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 fi
-if [ "${SKIP_FLATPAK:-0}" != "1" ]; then
-  for app in org.mozilla.firefox com.valvesoftware.Steam org.vinegarhq.Sober; do
-    for try in 1 2 3; do
-      flatpak install --system -y --noninteractive flathub "$app" && break
-      echo "tentativa $try falhou para $app"; sleep 10
-    done
-  done
-  # Steam e Roblox: GameMode e acesso a controles; tudo sandboxado
-  flatpak override --system --talk-name=com.feralinteractive.GameMode com.valvesoftware.Steam || true
-  flatpak override --system --talk-name=com.feralinteractive.GameMode org.vinegarhq.Sober || true
-else
-  echo "SKIP_FLATPAK=1: apps Flatpak não incluídos neste build de teste"
-fi
+# Steam, Roblox e Firefox NÃO vão na ISO (ela fica ~1,7 GB menor).
+# Os ícones ficam na dock e o app se instala sozinho no primeiro clique.
+mkapp() {  # id  nome  ícone  categorias  comentário
+  cat > "/usr/share/applications/$1.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=$2
+Comment=$5
+Exec=/usr/local/bin/gustamac-open-app $1 "$2" %U
+Icon=$3
+Categories=$4
+Terminal=false
+D
+}
+mkapp org.mozilla.firefox "Firefox" firefox "Network;WebBrowser;" "Navegador de internet"
+mkapp com.valvesoftware.Steam "Steam" steam "Game;" "Loja e biblioteca de jogos"
+mkapp org.vinegarhq.Sober "Roblox" roblox "Game;" "Jogue Roblox"
+# Flathub do usuário também (instalação sem senha)
+mkdir -p /etc/skel/.local/share/flatpak
+cat > /etc/profile.d/gustamac-flathub-user.sh <<'D'
+[ -n "$HOME" ] && [ ! -e "$HOME/.local/share/flatpak/repo/config" ] && \
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || true
+D
 
 # Claude como app (janela dedicada, ícone na dock)
 install -Dm644 "$B/claude-app.svg" /usr/share/icons/hicolor/scalable/apps/gustamac-claude.svg
@@ -34,10 +44,4 @@ StartupWMClass=gustamac-claude
 Keywords=ia;ai;chat;assistente;claude;
 D
 
-# Roblox com nome amigável no Launchpad
-if [ -f /var/lib/flatpak/exports/share/applications/org.vinegarhq.Sober.desktop ]; then
-  mkdir -p /usr/local/share/applications
-  sed -e 's/^Name=.*/Name=Roblox/' /var/lib/flatpak/exports/share/applications/org.vinegarhq.Sober.desktop \
-    > /usr/local/share/applications/org.vinegarhq.Sober.desktop
-fi
 gtk-update-icon-cache -f -q /usr/share/icons/hicolor || true

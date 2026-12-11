@@ -1,6 +1,8 @@
 #!/bin/bash
 # Claude como app: janela própria, sem abas nem barra de endereço, ícone próprio na dock.
 APP=org.mozilla.firefox
+flatpak info "$APP" >/dev/null 2>&1 || /usr/local/bin/gustamac-open-app "$APP" "Firefox" --version >/dev/null 2>&1 || true
+flatpak info "$APP" >/dev/null 2>&1 || exit 1
 PROFILE="$HOME/.var/app/$APP/claude-app"
 if [ ! -f "$PROFILE/user.js" ]; then
   mkdir -p "$PROFILE/chrome"

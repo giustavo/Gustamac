@@ -21,7 +21,7 @@ Vá na aba **Releases** deste repositório → baixe as partes da ISO e o `junta
 | Energia | Equilibrado na tomada, economia na bateria (automático), thermald |
 | Segurança | Ponto de restauração Timeshift **antes de toda atualização**; atualizações de segurança automáticas |
 | Hardware | Ajustes para iwlwifi AC 3165, VA-API iHD com HuC, PipeWire + codecs Bluetooth de alta qualidade, tampa suspende |
-| Apps | Firefox, Steam, Roblox (Sober), Claude (app), Central de Apps (Discover + Flathub) |
+| Apps | Firefox, Steam, Roblox (Sober) e Claude na Dock: instalam sozinhos no primeiro clique (ISO menor). Central de Apps (Discover + Flathub) |
 | .exe / .apk | Duplo clique abre. Wine e Waydroid ficam invisíveis e só rodam quando usados |
 | Efeitos adaptativos | Vidro desliga sozinho durante jogos e com bateria fraca |
 

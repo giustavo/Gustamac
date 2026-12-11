@@ -28,6 +28,18 @@ APT::Install-Suggests "false";
 Acquire::Retries "5";
 EOF
 
+# Sem manuais/documentação (mantém licenças): sistema menor, nenhum recurso perdido
+cat > /etc/dpkg/dpkg.cfg.d/90-gustamac-nodoc <<'EOF'
+path-exclude=/usr/share/doc/*
+path-include=/usr/share/doc/*/copyright
+path-exclude=/usr/share/man/*
+path-exclude=/usr/share/info/*
+path-exclude=/usr/share/gtk-doc/*
+path-exclude=/usr/share/help/*/*
+path-include=/usr/share/help/pt_BR/*
+path-include=/usr/share/help/C/*
+EOF
+
 dpkg --add-architecture i386        # necessário para Wine 32-bit e Steam
 apt-get update
 apt-get -y dist-upgrade

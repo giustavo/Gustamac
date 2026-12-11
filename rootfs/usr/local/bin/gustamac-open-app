@@ -1,0 +1,20 @@
+#!/bin/bash
+# Abre um app Flatpak; se ainda não estiver instalado, instala com barra de progresso (1ª vez).
+# Uso: gustamac-open-app <id-flatpak> "<Nome>" [args...]
+id="$1"; name="$2"; shift 2
+if ! flatpak info "$id" >/dev/null 2>&1; then
+  kdialog --title "$name" --yesno "O $name será baixado e instalado agora (só na primeira vez, precisa de internet).\n\nContinuar?" || exit 0
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1
+  dlg=$(kdialog --title "$name" --progressbar "Instalando $name… isso pode levar alguns minutos." 0)
+  flatpak install --user -y --noninteractive flathub "$id" >/tmp/gustamac-install-$id.log 2>&1
+  rc=$?
+  qdbus6 $dlg close >/dev/null 2>&1
+  if [ $rc -ne 0 ]; then
+    kdialog --error "Não foi possível instalar o $name. Verifique a internet e tente de novo."; exit 1
+  fi
+  case "$id" in
+    com.valvesoftware.Steam|org.vinegarhq.Sober)
+      flatpak override --user --talk-name=com.feralinteractive.GameMode "$id" ;;
+  esac
+fi
+exec flatpak run "$id" "$@"
