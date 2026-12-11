@@ -151,7 +151,7 @@ make_iso() {
   local efiimg="$EFI_IMG"
   log "Gerando ISO híbrida (UEFI + BIOS, gravável com Rufus/Ventoy/Etcher)"
   mkdir -p "$OUT_DIR"
-  xorriso -as mkisofs -r -V "${DISTRO_NAME^^}_${DISTRO_VERSION//./_}" -J -joliet-long -l \
+  xorriso -as mkisofs -iso-level 3 -r -V "${DISTRO_NAME^^}_${DISTRO_VERSION//./_}" -J -joliet-long -l \
     -o "$OUT_DIR/$ISO_NAME" \
     --grub2-mbr "$WORK/boot_hybrid.img" -partition_offset 16 --mbr-force-bootable \
     -append_partition 2 0xef "$efiimg" -appended_part_as_gpt \
