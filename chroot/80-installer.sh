@@ -197,6 +197,12 @@ mkdir -p /etc/xdg/autostart
 cat > /usr/local/bin/gustamac-live-setup <<'S'
 #!/bin/bash
 grep -q boot=casper /proc/cmdline || exit 0
+# pendrive live: sem bloqueio de tela e sem apagar a tela durante os testes
+kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false
+kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnResume false
+kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle false
+kwriteconfig6 --file powerdevilrc --group AC --group SuspendAndShutdown --key AutoSuspendAction 0
+qdbus6 org.freedesktop.ScreenSaver /ScreenSaver org.kde.screensaver.configure >/dev/null 2>&1 || true
 d=$(xdg-user-dir DESKTOP); mkdir -p "$d"
 cp /usr/share/applications/gustamac-install.desktop "$d/"; chmod +x "$d/gustamac-install.desktop"
 cp /tmp/gustamac-docs/*.md "$d/" 2>/dev/null || true

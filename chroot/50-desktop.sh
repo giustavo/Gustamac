@@ -252,3 +252,35 @@ flatpak override --system --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-co
 # Script KWin que desliga o Android quando o último app Android fecha
 mkdir -p /usr/share/kwin/scripts
 cp -r /tmp/gustamac/rootfs/usr/share/kwin/scripts/gustamac-android-idle /usr/share/kwin/scripts/
+
+# ---------- Launchpad: o Ubuntu não traz o alias "kickerdash" (grade de apps em tela cheia) ----------
+mkdir -p /usr/share/plasma/plasmoids/org.kde.plasma.kickerdash
+cat > /usr/share/plasma/plasmoids/org.kde.plasma.kickerdash/metadata.json <<'J'
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Category": "Application Launchers",
+    "Description": "Grade de apps em tela cheia (Launchpad)",
+    "Icon": "view-app-grid-symbolic",
+    "Id": "org.kde.plasma.kickerdash",
+    "License": "GPL-2.0+",
+    "Name": "Launchpad"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-Provides": [ "org.kde.plasma.launchermenu" ],
+  "X-Plasma-RootPath": "org.kde.plasma.kicker"
+}
+J
+
+# ---------- Tela de bloqueio com o papel de parede Gustamac ----------
+cat > /etc/xdg/kscreenlockerrc <<'K'
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/Gustamac-Aurora/
+PreviewImage=file:///usr/share/wallpapers/Gustamac-Aurora/contents/screenshot.png
+K
+
+# Mensagens de boas-vindas do terminal com cara de Ubuntu: fora
+chmod -x /etc/update-motd.d/10-help-text /etc/update-motd.d/50-motd-news /etc/update-motd.d/91-contract-ua-esm-status 2>/dev/null || true
