@@ -38,10 +38,10 @@ jobs:
       - name: Dividir ISO em partes de 1,9 GB (limite do GitHub é 2 GB por arquivo)
         id: split
         run: |
+          sudo chown -R "$USER" /mnt/gm/out
           cd /mnt/gm/out
           ISO=$(ls *.iso | head -1)
-          sudo split -b 1900M -d -a 1 "$ISO" "$ISO.parte"
-          sudo chown $USER *
+          split -b 1900M -d -a 1 "$ISO" "$ISO.parte"
           cp "$GITHUB_WORKSPACE/tools/juntar-iso.bat" .
           sed -i "s/@ISO@/$ISO/g" juntar-iso.bat
           sed -i 's/$/\r/' juntar-iso.bat
