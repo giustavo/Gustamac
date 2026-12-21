@@ -1,0 +1,36 @@
+#!/bin/bash
+# =====================================================================
+#  MEMÓRIA: zram + arquivo de swap automático + swappiness + earlyoom
+# =====================================================================
+set -e
+
+# --- zram: comprime metade da RAM (4 GB de RAM => ~2 GB de zram, que guardam ~5 GB de dados) ---
+cat > /etc/default/zramswap <<'Z'
+ALGO=zstd
+PERCENT=50
+PRIORITY=100
+Z
+systemctl enable zramswap.service
+
+# --- Ajustes de memória ---
+cat > /etc/sysctl.d/90-gustamac-memoria.conf <<'S'
+# 0 = só usa swap em último caso; 100 = usa muito. 40 = usa a zram (rápida) cedo o
+# bastante para não travar, mas não fica jogando coisas no disco à toa.
+vm.swappiness = 40
+# lê 1 página por vez da swap (bom para zram/SSD)
+vm.page-cluster = 0
+# mantém a lista de pastas em cache por mais tempo (Thunar mais rápido)
+vm.vfs_cache_pressure = 50
+# grava no disco aos poucos (sem engasgos ao copiar arquivos grandes)
+vm.dirty_background_ratio = 5
+vm.dirty_ratio = 10
+S
+
+# --- earlyoom: com RAM e swap quase cheias, fecha SÓ o app culpado ---
+cat > /etc/default/earlyoom <<'E'
+EARLYOOM_ARGS="-m 5 -s 10 -r 0 -n --avoid '(^|/)(init|systemd.*|Xorg|lightdm.*|xfwm4|xfce4-panel|xfce4-session|xfdesktop|plank|pipewire.*|wireplumber|dbus.*|NetworkManager)$' --prefer '(^|/)(falkon|QtWebEngineProc|.*\.exe|wine.*|java|electron)$'"
+E
+systemctl enable earlyoom.service
+
+# --- arquivo de swap no disco: criado no 1º boot do sistema instalado ---
+systemctl enable gustamac-swapfile.service

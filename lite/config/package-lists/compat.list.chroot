@@ -1,0 +1,15 @@
+# .exe (Wine) — wine32 vem no gancho, porque precisa da arquitetura i386 habilitada
+wine
+wine64
+fonts-wine
+winetricks
+cabextract
+icoutils
+xvfb
+xauth
+# .apk (Waydroid, repositório oficial repo.waydro.id) + janela Wayland dentro do X11
+waydroid
+cage
+aapt
+lxc
+python3-gbinder
