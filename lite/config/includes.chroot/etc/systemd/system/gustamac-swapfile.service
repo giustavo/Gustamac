@@ -1,0 +1,12 @@
+[Unit]
+Description=Gustamac: cria a RAM virtual (arquivo de swap) conforme a RAM do PC
+After=local-fs.target
+ConditionPathExists=!/run/live/medium
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gustamac-swapfile
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
